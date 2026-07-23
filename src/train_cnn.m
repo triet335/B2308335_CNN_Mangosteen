@@ -94,7 +94,7 @@ fprintf('\n>>> Đang khởi chạy quy trình huấn luyện CNN trên GPU NVIDI
 [net, info] = trainNetwork(augimdsTrain, layers, options);
 
 % Dự đoán nhãn lớp trên tập kiểm thử độc lập (Test Set)
-predictedLabels = classify(net, augimdsTest);
+[predictedLabels, scores] = classify(net, augimdsTest);
 trueLabels = imdsTest.Labels;
 accuracy = sum(predictedLabels == trueLabels) / numel(trueLabels);
 fprintf('>>> Độ chính xác phân loại toàn cục trên tập Test: %.2f%%\n', accuracy * 100);
@@ -200,6 +200,9 @@ for i = 1:numImagesToDisplay
     predLabel = predictedLabels(idx); 
     actualLabel = trueLabels(idx);
     
+    % Lấy độ tin cậy (tính bằng %) của nhãn được dự đoán
+    confidence = max(scores(idx, :)) * 100;
+    
     subplot(2, 2, i); 
     imshow(img); 
     
@@ -208,11 +211,13 @@ for i = 1:numImagesToDisplay
     else
         textColor = 'red'; 
     end
+    
+    % Hiển thị thêm % độ tin cậy vào chuỗi text dự đoán
     title({['Thực tế: ' strrep(char(actualLabel), '_', ' ')], ...
-           ['CNN đoán: ' strrep(char(predLabel), '_', ' ')]}, 'Color', textColor, 'FontWeight', 'bold');
+           sprintf('CNN đoán: %s (%.1f%%)', strrep(char(predLabel), '_', ' '), confidence)}, ...
+           'Color', textColor, 'FontWeight', 'bold');
 end
 
 saveas(figPredict, fullfile(exportFolder, '4_Du_Doan_Thuc_Te.png')); 
 close(figPredict);
-
 fprintf('\n>>> QUÁ TRÌNH HUẤN LUYỆN, ĐÁNH GIÁ VÀ ĐÓNG GÓI SỐ LIỆU ĐÃ HOÀN TẤT THÀNH CÔNG! <<<\n');
