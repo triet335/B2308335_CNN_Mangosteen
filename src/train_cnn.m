@@ -2,20 +2,15 @@
 %% ĐỒ ÁN CUỐI KỲ MÔN HỌC: MẠNG NƠ-RON NHÂN TẠO (CT384)
 %% Đề tài: Xây dựng mô hình mạng CNN phân loại độ chín măng cụt trực tiếp từ hình ảnh
 %% Sinh viên thực hiện: Lê Minh Triết - MSSV: B2308335
-%% Cấu trúc mô hình: Đã tinh chỉnh sang 3 lớp theo yêu cầu Logistics của Giáo viên
 %% ========================================================================
 clear; clc; close all;
 
-%% ------------------------------------------------------------------------
 %% MỤC 1: CẤU HÌNH ĐƯỜNG DẪN HỆ THỐNG VÀ KHỞI TẠO
-%% ------------------------------------------------------------------------
-exportFolder = 'D:\Document\Mang_noron\DOAN\Ket_Qua_Do_An_5';
-baseDatasetPath = 'D:\Document\Mang_noron\DOAN\dataset\phanloai'; 
+exportFolder = 'D:\Document\Mang_noron\DOAN\B2308335_CNN_Mangosteen\results';
+baseDatasetPath = 'D:\Document\Mang_noron\DOAN\B2308335_CNN_Mangosteen\dataset\train'; 
 if ~exist(exportFolder, 'dir'), mkdir(exportFolder); end
 
-%% ------------------------------------------------------------------------
 %% MỤC 2: TIÊU CHÍ 2 (TC2) - ĐỌC VÀ CHIA TẬP DỮ LIỆU THỐNG KÊ
-%% ------------------------------------------------------------------------
 fprintf('>>> Đang quét thư mục dữ liệu 3 lớp từ thư mục phanloai...\n');
 
 % Đã sửa lỗi biến datasetPath -> baseDatasetPath
@@ -35,7 +30,7 @@ TotalRow = table("Tổng cộng", Tong_So_Mau, 100.0, ...
 SummaryTable = [SummaryTable; TotalRow];
 
 % Xuất file Excel thống kê số mẫu
-excelSamplePath = fullfile(exportFolder, '1_Thong_Ke_Mau_TC2.xlsx');
+excelSamplePath = fullfile(exportFolder, '1_Thong_Ke_Mau.xlsx');
 writetable(SummaryTable, excelSamplePath);
 disp('--- BẢNG PHÂN BỐ DỮ LIỆU ĐẦU VÀO THỰC TẾ ---');
 disp(SummaryTable);
@@ -43,17 +38,13 @@ disp(SummaryTable);
 % CHIA DỮ LIỆU TỰ ĐỘNG: 70% Train, 15% Validation, 15% Test
 [imdsTrain, imdsValid, imdsTest] = splitEachLabel(imds, 0.7, 0.15, 0.15, 'randomized');
 
-%% ------------------------------------------------------------------------
 %% MỤC 3: CHUẨN HÓA KÍCH THƯỚC ẢNH ĐẦU VÀO ĐỒNG BỘ [224 224]
-%% ------------------------------------------------------------------------
 imageSize = [224 224 3]; 
 augimdsTrain = augmentedImageDatastore(imageSize, imdsTrain);
 augimdsValid = augmentedImageDatastore(imageSize, imdsValid);
 augimdsTest  = augmentedImageDatastore(imageSize, imdsTest);
 
-%% ------------------------------------------------------------------------
 %% MỤC 4: TIÊU CHÍ 3 (TC3) - THIẾT KẾ KIẾN TRÚC MẠNG CNN 4 KHỐI
-%% ------------------------------------------------------------------------
 layers = [
     imageInputLayer(imageSize, 'Name', 'Input_Layer')
     
@@ -87,15 +78,13 @@ layers = [
     classificationLayer('Name', 'Output_Classification')  
 ];
 
-%% ------------------------------------------------------------------------
 %% MỤC 5: CẤU HÌNH THAM SỐ VÀ TIẾN HÀNH HUẤN LUYỆN
-%% ------------------------------------------------------------------------
 options = trainingOptions('sgdm', ...
     'InitialLearnRate', 0.01, ...       
     'MaxEpochs', 20, ...                
     'MiniBatchSize', 64, ...            
     'Shuffle', 'every-epoch', ...       
-    'ValidationData', augimdsValid, ...  % Đã sửa: Dùng augimdsValid thay cho augimdsTest
+    'ValidationData', augimdsValid, ...  
     'ValidationFrequency', 5, ...
     'ExecutionEnvironment', 'gpu', ...  
     'Plots', 'training-progress', ...   
@@ -111,12 +100,10 @@ accuracy = sum(predictedLabels == trueLabels) / numel(trueLabels);
 fprintf('>>> Độ chính xác phân loại toàn cục trên tập Test: %.2f%%\n', accuracy * 100);
 
 % Đóng gói và lưu trữ trọng số mô hình
-modelPath = fullfile(exportFolder, 'model_mangcut_92pt.mat');
+modelPath = fullfile(exportFolder, 'model_mangcut.mat');
 save(modelPath, 'net');
 
-%% ------------------------------------------------------------------------
-%% MỤC 6: TRÍCH XUẤT LỊCH SỬ HUẤN LUYỆN (GỌN GÀNG - 1 HÀNG / 1 EPOCH)
-%% ------------------------------------------------------------------------
+%% MỤC 6: TRÍCH XUẤT LỊCH SỬ HUẤN LUYỆN 
 valIdx = ~isnan(info.ValidationAccuracy);
 allTrainAcc = info.TrainingAccuracy(valIdx)';
 allTrainLoss = info.TrainingLoss(valIdx)';
@@ -141,9 +128,7 @@ HistoryTable = table(Epochs, Iterations, Training_Accuracy, Training_Loss, Valid
 excelHistoryPath = fullfile(exportFolder, 'Bang_Lich_Su_Huon_Luyen.xlsx');
 writetable(HistoryTable, excelHistoryPath);
 
-%% ------------------------------------------------------------------------
 %% MỤC 7: XUẤT ĐỒ THỊ CONFUSION MATRIX
-%% ------------------------------------------------------------------------
 figConfusion = figure('Name', 'Confusion Matrix', 'Visible', 'off');
 confusionchart(trueLabels, predictedLabels, ...
     'Title', 'Ma trận nhầm lẫn phân loại độ chín Măng cụt (3 Phân lớp)', ...
@@ -152,9 +137,7 @@ confusionchart(trueLabels, predictedLabels, ...
 saveas(figConfusion, fullfile(exportFolder, '2_Confusion_Matrix.png')); 
 close(figConfusion);
 
-%% ------------------------------------------------------------------------
 %% MỤC 8: TIÊU CHÍ 4 (TC4) - TRÍCH XUẤT ĐẶC TRƯNG VÀ PHÂN TÍCH PCA
-%% ------------------------------------------------------------------------
 fprintf('>>> Đang trích xuất đặc trưng tầng Fully Connected và tính toán không gian PCA...\n');
 featuresTest = activations(net, augimdsTest, 'FullyConnected_Out', 'OutputAs', 'rows');
 
@@ -206,9 +189,7 @@ grid on; xlabel('PC1'); ylabel('PC3'); title('(d) Đối chứng mặt phẳng P
 saveas(figPCA, fullfile(exportFolder, '3_PCA_Analysis.png')); 
 close(figPCA);
 
-%% ------------------------------------------------------------------------
 %% MỤC 9: TRỰC QUAN HÓA DỰ ĐOÁN THỰC TẾ
-%% ------------------------------------------------------------------------
 figPredict = figure('Name', 'Predict Result', 'Visible', 'off');
 numImagesToDisplay = 4; 
 randIndices = randperm(numel(imdsTest.Files), numImagesToDisplay);

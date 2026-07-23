@@ -5,9 +5,9 @@
 clear; clc; close all;
 
 %% 1. CẤU HÌNH ĐƯỜNG DẪN HỆ THỐNG
-imgFolder = 'D:\Document\Mang_noron\DOAN\test'; 
-modelPath = 'Ket_Qua_Do_An_5\model_mangcut_92pt.mat';
-exportFolder = 'Ket_Qua_Do_An_5\test';
+imgFolder = 'D:\Document\Mang_noron\DOAN\B2308335_CNN_Mangosteen\dataset\test'; 
+modelPath = 'D:\Document\Mang_noron\DOAN\B2308335_CNN_Mangosteen\models\model_mangcut.mat';
+exportFolder = 'D:\Document\Mang_noron\DOAN\B2308335_CNN_Mangosteen\results\test';
 
 imageSize = [224 224 3]; 
 
